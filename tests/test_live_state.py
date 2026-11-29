@@ -110,6 +110,8 @@ def test_bounded_records_and_snapshot_copy_preserve_queue_statistics():
         assert snapshot["queue"] == {
             "length": 0, "capacity": 4, "dropped": 7, "capture_errors": 2,
             "last_error": "采集错误示例", "consumer_errors": 1,
+            "iface": None, "running": None, "elapsed_s": None,
+            "captured": None, "converted": None, "skipped": None, "enqueued": None,
         }
         snapshot["window"]["packets"] = 999
         assert state.get_snapshot()["window"]["packets"] == 2

@@ -9,6 +9,7 @@
       --bg: #0f172a; --panel: #1e293b; --line: #334155;
       --text: #e2e8f0; --muted: #94a3b8;
       --ok: #22c55e; --fail: #ef4444; --accent: #38bdf8;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -16,6 +17,8 @@
       font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
       padding: 24px; line-height: 1.5;
     }
+
+    /* header */
     header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
     h1 { font-size: 20px; font-weight: 600; }
     .badge {
@@ -24,28 +27,66 @@
     }
     .badge.sample { color: #fbbf24; border-color: #fbbf24; }
     .badge.live { color: var(--ok); border-color: var(--ok); }
+    .badge.waiting { color: var(--warn); border-color: var(--warn); }
     .updated { margin-left: auto; color: var(--muted); font-size: 13px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .export-btn {
+      font-size: 12px; padding: 3px 12px; border-radius: 6px; border: 1px solid var(--line);
+      background: transparent; color: var(--accent); cursor: pointer;
+    }
+    .export-btn:hover { background: #1e3a5f; }
+
+    /* grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
     .panel h2 { font-size: 14px; color: var(--muted); margin-bottom: 12px; font-weight: 600; }
+
+    /* probes */
     .node { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
     .node:last-child { border-bottom: none; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
     .dot.ok { background: var(--ok); } .dot.fail { background: var(--fail); }
+    .dot.unknown { background: var(--muted); }
     .node .name { flex: 1; }
-    .node .meta { color: var(--muted); font-size: 12px; }
+    .node .meta { color: var(--muted); font-size: 12px; text-align: right; line-height: 1.4; }
+
+    /* stat rows */
     .stat { display: flex; justify-content: space-between; padding: 6px 0; }
     .stat .v { font-variant-numeric: tabular-nums; }
+
+    /* alerts */
     .alert { padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
     .alert .type { color: var(--fail); font-weight: 600; }
-    .alert .reason { color: var(--muted); font-size: 13px; margin-top: 4px; }
-    .empty { color: var(--muted); font-size: 13px; }
+    .alert .meta-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+    .alert .meta-item { color: var(--muted); font-size: 12px; }
+    .alert .reason { color: var(--muted); font-size: 13px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+    /* banners */
     .banner {
       padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px;
-      display: none;
+      display: none; align-items: flex-start; gap: 8px;
     }
-    .banner.error { display: block; background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
-    .banner.nodata { display: block; background: #1e293b; color: var(--muted); border: 1px solid var(--line); }
+    .banner .icon { font-size: 16px; flex: none; line-height: 1.4; }
+    .banner.error   { display: flex; background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    .banner.waiting { display: flex; background: #1e293b; color: #fde68a; border: 1px solid #f59e0b; }
+    .banner.nodata  { display: flex; background: #1e293b; color: var(--muted); border: 1px solid var(--line); }
+    .banner.info    { display: flex; background: #1e3a5f; color: #bae6fd; border: 1px solid var(--accent); }
+
+    /* trend chart */
+    .trend-canvas-wrap { width: 100%; overflow-x: auto; }
+    .trend-canvas-wrap canvas { display: block; }
+
+    /* recent packets */
+    .pkt { display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .pkt:last-child { border-bottom: none; }
+    .pkt .pt { color: var(--muted); width: 132px; flex: none; }
+    .pkt .pp { color: var(--accent); width: 44px; flex: none; text-align: center; }
+    .pkt .pa { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pkt .pl { color: var(--muted); text-align: right; flex: none; min-width: 44px; }
+
+    /* full-width panels for trend */
+    .trend-panel { grid-column: 1 / -1; }
   </style>
 </head>
 <body>
@@ -53,11 +94,25 @@
     <h1>局域网实时监控与故障诊断</h1>
     <span id="source-badge" class="badge">—</span>
     <span class="updated" id="updated">正在连接…</span>
+    <button class="export-btn" id="export-btn" title="导出当前快照为 JSON 文件" onclick="downloadJSON()">⬇ 导出 JSON</button>
   </header>
 
-  <div id="error-banner" class="banner error"></div>
+  <!-- 横幅 -->
+  <div id="banner-error"   class="banner error"  ><span class="icon">✕</span><span class="msg"></span></div>
+  <div id="banner-waiting" class="banner waiting"><span class="icon">◷</span><span class="msg"></span></div>
+  <div id="banner-nodata"  class="banner nodata" ><span class="icon">◯</span><span class="msg"></span></div>
+  <div id="banner-info"    class="banner info"   ><span class="icon">ℹ</span><span class="msg"></span></div>
 
   <div class="grid">
+    <!-- 趋势图放最上面，跨整行 -->
+    <section class="panel trend-panel">
+      <h2>流量趋势（最近 60 秒，每秒一个桶）</h2>
+      <div class="trend-canvas-wrap">
+        <canvas id="trend-canvas" width="900" height="180"></canvas>
+      </div>
+      <div id="trend-empty" class="empty" style="display:none">暂无趋势数据</div>
+    </section>
+
     <section class="panel">
       <h2>节点状态（主动探测）</h2>
       <div id="nodes"></div>
@@ -74,100 +129,336 @@
     </section>
 
     <section class="panel">
-      <h2>采集队列</h2>
+      <h2>采集队列 / 抓包信息</h2>
       <div id="queue"></div>
+    </section>
+
+    <section class="panel">
+      <h2>最近抓包记录（最新 20 条）</h2>
+      <div id="packets"></div>
     </section>
   </div>
 
-  <script>
-    const REFRESH_MS = 2000;
-    const el = (id) => document.getElementById(id);
+<script>
+const REFRESH_MS = 2000;
+const el = (id) => document.getElementById(id);
 
-    function fmtTime(t) {
-      if (t == null) return "—";
-      return new Date(t * 1000).toLocaleString("zh-CN", { hour12: false });
+function fmtTime(t) {
+  if (t == null) return "—";
+  try { return new Date(t * 1000).toLocaleString("zh-CN", { hour12: false }); }
+  catch (_) { return "—"; }
+}
+function fmtBytes(n) {
+  if (n == null) return "—";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1024 / 1024).toFixed(2) + " MB";
+}
+function fmtLatency(ms) {
+  return ms == null ? "—" : ms.toFixed(1) + " ms";
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---- 横幅 ----
+var _activeBanner = null;
+function showBanner(kind, msg) {
+  hideAllBanners();
+  var b = el("banner-" + kind); if (!b) return;
+  b.querySelector(".msg").textContent = msg;
+  b.style.display = "flex"; _activeBanner = kind;
+}
+function hideAllBanners() {
+  ["error","waiting","nodata","info"].forEach(function(k) {
+    var b = el("banner-" + k); if (b) { b.style.display = "none"; b.querySelector(".msg").textContent = ""; }
+  });
+  _activeBanner = null;
+}
+
+// ---- 趋势折线图（Canvas） ----
+function drawTrend(trend) {
+  var canvas = el("trend-canvas");
+  var emptyDiv = el("trend-empty");
+  if (!trend || !trend.length) {
+    canvas.style.display = "none"; emptyDiv.style.display = "block"; return;
+  }
+  canvas.style.display = "block"; emptyDiv.style.display = "none";
+
+  var dpr = window.devicePixelRatio || 1;
+  var rect = canvas.parentNode.getBoundingClientRect();
+  var w = Math.max(400, rect.width - 4);
+  canvas.width = w * dpr; canvas.height = 180 * dpr;
+  canvas.style.width = w + "px"; canvas.style.height = "180px";
+
+  var ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  // layout
+  var pad = { top: 16, right: 50, bottom: 30, left: 55 };
+  var cw = w - pad.left - pad.right;
+  var ch = 180 - pad.top - pad.bottom;
+  if (cw <= 0) return;
+
+  // data
+  var N = trend.length;
+  var maxPkts = 1, maxBytes = 1;
+  for (var i = 0; i < N; i++) {
+    if (trend[i].packet_count > maxPkts) maxPkts = trend[i].packet_count;
+    if (trend[i].bytes > maxBytes) maxBytes = trend[i].bytes;
+  }
+
+  // Y axes
+  function yPkts(v) { return pad.top + ch - (v / maxPkts) * ch; }
+  function yBytes(v) { return pad.top + ch - (v / maxBytes) * ch; }
+
+  // clear
+  ctx.clearRect(0, 0, w, 180);
+
+  // grid lines (packets axis)
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 0.5;
+  for (var g = 0; g <= 4; g++) {
+    var yy = pad.top + (ch * g / 4);
+    ctx.beginPath(); ctx.moveTo(pad.left, yy); ctx.lineTo(w - pad.right, yy); ctx.stroke();
+  }
+
+  // Y labels
+  ctx.fillStyle = "#94a3b8"; ctx.font = "10px 'Segoe UI','Microsoft YaHei',sans-serif";
+  ctx.textAlign = "right";
+  for (g = 0; g <= 4; g++) {
+    yy = pad.top + (ch * g / 4);
+    ctx.fillText(Math.round(maxPkts * (1 - g/4)), pad.left - 6, yy + 3);
+  }
+  // right Y labels (bytes)
+  ctx.textAlign = "left";
+  for (g = 0; g <= 4; g++) {
+    yy = pad.top + (ch * g / 4);
+    ctx.fillText(fmtBytes(maxBytes * (1 - g/4)), w - pad.right + 4, yy + 3);
+  }
+
+  // X labels — show first, middle, last
+  ctx.textAlign = "center"; ctx.fillStyle = "#64748b";
+  var labels = [0, Math.floor((N-1)/2), N-1];
+  for (var li = 0; li < labels.length; li++) {
+    var idx = labels[li];
+    var x = pad.left + (idx / Math.max(1, N-1)) * cw;
+    var d = new Date(trend[idx].start_time * 1000);
+    var label = d.getHours().toString().padStart(2,"0") + ":"
+              + d.getMinutes().toString().padStart(2,"0") + ":"
+              + d.getSeconds().toString().padStart(2,"0");
+    ctx.fillText(label, x, 180 - 4);
+  }
+
+  // Y axis title
+  ctx.save();
+  ctx.fillStyle = "#94a3b8";
+  ctx.translate(10, pad.top + ch/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = "center";
+  ctx.fillText("包数", 0, 0);
+  ctx.restore();
+  ctx.fillText("流量", w - 10, pad.top + ch/2);
+
+  // packet line (blue)
+  ctx.beginPath(); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5;
+  for (i = 0; i < N; i++) {
+    var x = pad.left + (i / Math.max(1, N-1)) * cw;
+    var y = yPkts(trend[i].packet_count);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // packet dots
+  ctx.fillStyle = "#38bdf8";
+  for (i = 0; i < N; i++) {
+    x = pad.left + (i / Math.max(1, N-1)) * cw;
+    y = yPkts(trend[i].packet_count);
+    if (i % 4 === 0 || i === N-1) {
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI*2); ctx.fill();
     }
-    function fmtBytes(n) {
-      if (n == null) return "—";
-      if (n < 1024) return n + " B";
-      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
-      return (n / 1024 / 1024).toFixed(2) + " MB";
+  }
+
+  // byte line (green, dashed)
+  ctx.beginPath(); ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 3]);
+  for (i = 0; i < N; i++) {
+    x = pad.left + (i / Math.max(1, N-1)) * cw;
+    y = yBytes(trend[i].bytes);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // legend
+  ctx.font = "10px 'Segoe UI','Microsoft YaHei',sans-serif";
+  var lx = pad.left + 6, ly = pad.top + 14;
+  ctx.fillStyle = "#38bdf8"; ctx.fillText("─ 包数", lx, ly);
+  ctx.fillStyle = "#4ade80"; ctx.fillText("┅ 流量", lx + 56, ly);
+}
+
+// ---- 渲染 ----
+function render(state) {
+  var src = state.source || "sample";
+  el("source-badge").textContent =
+    src === "live" ? "实时数据" : src === "sample" ? "样例数据" : src;
+  el("source-badge").className = "badge " + (
+    state.ready === false ? "waiting" : src === "live" ? "live" : "sample");
+
+  // 更新时间
+  el("updated").textContent = state.updated_at != null
+    ? "最近更新：" + fmtTime(state.updated_at)
+    : "尚未收到数据…";
+
+  // 横幅
+  if (state.error) {
+    showBanner("error", state.error);
+  } else if (state.ready === false && src === "live") {
+    showBanner("waiting", "正在等待首批数据…请确认网卡正在抓包且消费者线程已启动。");
+  } else if (src === "sample") {
+    showBanner("info", "当前显示为固定样例数据，接入真实快照后将自动切换。");
+  } else {
+    hideAllBanners();
+  }
+
+  // 1) 节点状态
+  var probes = state.probes || [];
+  if (probes.length) {
+    el("nodes").innerHTML = probes.map(function(p) {
+      var cls = p.status || "unknown";
+      return '<div class="node">'
+        + '<span class="dot ' + esc(cls) + '"></span>'
+        + '<span class="name">' + esc(p.target) + '</span>'
+        + '<span class="meta">' + esc(p.type)
+        + ' · ' + fmtLatency(p.latency_ms)
+        + (p.last_probe_at ? ' · ' + fmtTime(p.last_probe_at) : '')
+        + (p.error ? '<br><span style="color:var(--fail)">' + esc(p.error) + '</span>' : '')
+        + '</span></div>';
+    }).join("");
+  } else {
+    el("nodes").innerHTML = '<div class="empty">暂无探测节点</div>';
+  }
+
+  // 2) 流量统计
+  var w = state.window || {};
+  var truncatedHint = w.truncated
+    ? ' <span style="color:var(--warn);font-size:12px">（数据已截断）</span>' : '';
+  el("window").innerHTML =
+    '<div class="stat"><span>时间窗</span><span class="v">' + esc(w.seconds ?? "—") + ' 秒</span></div>'
+    + '<div class="stat"><span>包数</span><span class="v">' + esc(w.packets ?? "—") + truncatedHint + '</span></div>'
+    + '<div class="stat"><span>字节数</span><span class="v">' + fmtBytes(w.bytes) + '</span></div>';
+
+  // 3) 告警 — 增强：展示阈值、观测窗口、实际值与触发依据
+  var alerts = state.alerts || [];
+  if (alerts.length) {
+    el("alerts").innerHTML = alerts.map(function(a) {
+      var metaItems = [];
+      // 观测窗口与阈值
+      if (a.window_seconds != null) metaItems.push("观测窗口 " + a.window_seconds + " 秒");
+      // DNS 有 failure_count + threshold
+      if (a.failure_count != null && a.threshold != null)
+        metaItems.push("失败 " + a.failure_count + " 次 / 阈值 " + a.threshold + " 次");
+      // TCP 有 reset_count/tcp_count/reset_rate/threshold/min_packets
+      if (a.reset_count != null && a.tcp_count != null)
+        metaItems.push("RST " + a.reset_count + "/" + a.tcp_count + " 包");
+      if (a.reset_rate != null && a.threshold != null)
+        metaItems.push("重置率 " + (a.reset_rate * 100).toFixed(0) + "% / 阈值 " + (a.threshold * 100).toFixed(0) + "%");
+      if (a.min_packets != null) metaItems.push("最少 " + a.min_packets + " 包");
+      var metaHtml = metaItems.map(function(m) { return '<span class="meta-item">' + esc(m) + '</span>'; }).join("");
+
+      return '<div class="alert">'
+        + '<div class="type">' + esc(a.type) + ' · ' + esc(a.device_ip) + '</div>'
+        + (metaHtml ? '<div class="meta-row">' + metaHtml + '</div>' : '')
+        + '<div class="reason">' + esc(a.reason) + '</div>'
+        + '<div class="meta-item" style="margin-top:4px">' + fmtTime(a.start_time) + ' ~ ' + fmtTime(a.end_time) + '</div>'
+        + '</div>';
+    }).join("");
+  } else {
+    el("alerts").innerHTML = '<div class="empty">当前没有告警</div>';
+  }
+
+  // 4) 采集队列 + 抓包信息
+  var q = state.queue || {};
+  var running = q.running === true ? "运行中" : q.running === false ? "已停止" : "—";
+  var elapsed = (q.elapsed_s == null) ? "—" : (q.elapsed_s + " 秒");
+  var ifaceText = q.iface
+    ? q.iface + (q.iface_source ? "（" + q.iface_source + "）" : "")
+    : "—";
+  el("queue").innerHTML =
+    '<div class="stat"><span>网卡</span><span class="v" title="' + esc(q.iface || "") + '">' + esc(ifaceText) + '</span></div>'
+    + '<div class="stat"><span>抓包状态</span><span class="v" style="color:' + (q.running === true ? 'var(--ok)' : q.running === false ? 'var(--fail)' : 'inherit') + '">' + esc(running) + '</span></div>'
+    + '<div class="stat"><span>运行时长</span><span class="v">' + esc(elapsed) + '</span></div>'
+    + '<div class="stat"><span>已捕获 / 转换 / 跳过</span><span class="v">' + esc(q.captured ?? "—") + ' / ' + esc(q.converted ?? "—") + ' / ' + esc(q.skipped ?? "—") + '</span></div>'
+    + '<div class="stat"><span>入队 / 队列长度 / 容量</span><span class="v">' + esc(q.enqueued ?? "—") + ' / ' + esc(q.length ?? "—") + ' / ' + esc(q.capacity ?? "—") + '</span></div>'
+    + '<div class="stat"><span>累计丢弃</span><span class="v">' + esc(q.dropped ?? "—") + '</span></div>'
+    + '<div class="stat"><span>采集错误</span><span class="v">' + esc(q.capture_errors ?? "—") + '</span></div>'
+    + '<div class="stat"><span>最近错误</span><span class="v" style="color:' + (q.last_error ? 'var(--fail)' : 'inherit') + '">' + esc(q.last_error || "无") + '</span></div>';
+
+  // 5) 最近抓包记录
+  var pkts = state.recent_packets || [];
+  if (pkts.length) {
+    el("packets").innerHTML = pkts.map(function(p) {
+      var srcAddr = (p.src_ip || "?") + (p.src_port != null ? ":" + p.src_port : "");
+      var dstAddr = (p.dst_ip || "?") + (p.dst_port != null ? ":" + p.dst_port : "");
+      return '<div class="pkt">'
+        + '<span class="pt">' + fmtTime(p.timestamp) + '</span>'
+        + '<span class="pp">' + esc(p.protocol) + '</span>'
+        + '<span class="pa">' + esc(srcAddr) + ' → ' + esc(dstAddr) + '</span>'
+        + '<span class="pl">' + esc(p.length) + ' B</span>'
+        + '</div>';
+    }).join("");
+  } else {
+    el("packets").innerHTML = '<div class="empty">暂无抓包记录' + (src === "sample" ? '（样例模式不提供包明细）' : '') + '</div>';
+  }
+
+  // 6) 趋势图
+  drawTrend(state.trend || []);
+}
+
+// ---- 导出 ----
+function downloadJSON() {
+  var a = document.createElement("a");
+  a.href = "/api/export";
+  a.download = "";  // server sets filename
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// ---- 轮询 ----
+var consecutiveErrors = 0;
+async function refresh() {
+  try {
+    var resp = await fetch("/api/state");
+    if (!resp.ok) {
+      consecutiveErrors++;
+      showBanner("error", "接口返回 " + resp.status + "，请确认后端已启动。"
+        + (consecutiveErrors > 3 ? "（已连续失败 " + consecutiveErrors + " 次）" : ""));
+      return;
     }
-    function fmtLatency(ms) {
-      return ms == null ? "—" : ms.toFixed(1) + " ms";
-    }
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, (c) =>
-        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+    var state = await resp.json();
+    consecutiveErrors = 0;
+    render(state);
+  } catch (err) {
+    consecutiveErrors++;
+    showBanner("error", "无法连接后端服务：" + (err.message || "网络错误")
+      + "。请确认 python run_live.py 已启动。"
+      + (consecutiveErrors > 3 ? "（已连续失败 " + consecutiveErrors + " 次）" : ""));
+  }
+}
 
-    function render(state) {
-      el("updated").textContent = "最近更新：" + fmtTime(state.updated_at);
-      el("source-badge").textContent =
-        state.source === "live" ? "实时数据" : "样例数据";
-      el("source-badge").className = "badge " + (state.source === "live" ? "live" : "sample");
+refresh();
+setInterval(refresh, REFRESH_MS);
 
-      // 节点状态
-      const nodes = (state.probes || []).map((p) => `
-        <div class="node">
-          <span class="dot ${p.status === "ok" ? "ok" : "fail"}"></span>
-          <span class="name">${esc(p.target)}</span>
-          <span class="meta">
-            ${esc(p.type)} · ${fmtLatency(p.latency_ms)} · ${fmtTime(p.last_probe_at)}
-            ${p.error ? "<br>错误：" + esc(p.error) : ""}
-          </span>
-        </div>`).join("");
-      el("nodes").innerHTML = nodes || '<div class="empty">暂无探测数据</div>';
-
-      // 流量统计
-      const w = state.window || {};
-      el("window").innerHTML = `
-        <div class="stat"><span>时间窗</span><span class="v">${esc(w.seconds ?? "—")} 秒</span></div>
-        <div class="stat"><span>包数</span><span class="v">${esc(w.packets ?? "—")}</span></div>
-        <div class="stat"><span>字节数</span><span class="v">${fmtBytes(w.bytes)}</span></div>`;
-
-      // 告警
-      const alerts = (state.alerts || []).map((a) => `
-        <div class="alert">
-          <div class="type">${esc(a.type)} · ${esc(a.device_ip)}</div>
-          <div class="reason">${esc(a.reason)}</div>
-          <div class="reason">${fmtTime(a.start_time)} ~ ${fmtTime(a.end_time)}</div>
-        </div>`).join("");
-      el("alerts").innerHTML = alerts || '<div class="empty">当前没有告警</div>';
-
-      // 队列
-      const q = state.queue || {};
-      el("queue").innerHTML = `
-        <div class="stat"><span>当前长度</span><span class="v">${esc(q.length ?? "—")}</span></div>
-        <div class="stat"><span>累计丢弃</span><span class="v">${esc(q.dropped ?? "—")}</span></div>
-        <div class="stat"><span>采集错误</span><span class="v">${esc(q.capture_errors ?? "—")}</span></div>
-        <div class="stat"><span>最近错误</span><span class="v">${esc(q.last_error ?? "无")}</span></div>`;
-    }
-
-    function showError(msg) {
-      const b = el("error-banner");
-      b.textContent = msg;
-      b.className = "banner error";
-    }
-    function clearError() {
-      el("error-banner").className = "banner error";
-      el("error-banner").textContent = "";
-    }
-
-    async function refresh() {
-      try {
-        const resp = await fetch("/api/state");
-        if (!resp.ok) throw new Error("接口返回 " + resp.status);
-        const state = await resp.json();
-        clearError();
-        render(state);
-      } catch (err) {
-        showError("无法获取状态：" + err.message + "。请确认后端已启动。");
-      }
-    }
-
+// 窗口大小变化时重绘趋势
+var resizeTimer;
+window.addEventListener("resize", function() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function() {
+    // re-draw with last known trend data — state is stored in render's closure
+    // simplest: just trigger one more refresh
     refresh();
-    setInterval(refresh, REFRESH_MS);
-  </script>
+  }, 200);
+});
+</script>
 </body>
 </html>

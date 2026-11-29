@@ -76,6 +76,7 @@ class LiveState:
                 "alerts": [],
                 "trend": [],
                 "queue": {"length": self._queue.qsize(), "dropped": 0, "capture_errors": 0, "last_error": None},
+                "recent_packets": [],
             }
 
     def start(self) -> None:
@@ -145,6 +146,7 @@ class LiveState:
         self._records.append({
             "timestamp": timestamp, "length": length, "protocol": protocol,
             "src_ip": src, "dst_ip": dst, "tcp_rst": packet.get("tcp_rst"),
+            "src_port": packet.get("src_port"), "dst_port": packet.get("dst_port"),
             "dns": {"is_response": dns.get("is_response"), "rcode": dns.get("rcode")} if dns else None,
         })
 
@@ -178,7 +180,27 @@ class LiveState:
             "capture_errors": capture.get("capture_errors", capture.get("convert_failed", 0)),
             "last_error": capture.get("last_error") or self._consumer_error,
             "consumer_errors": self._consumer_errors,
+            # 采集侧信息（A 的 sniffer.stats()），供页面展示"抓包信息"
+            "iface": capture.get("iface"),
+            "running": capture.get("running"),
+            "elapsed_s": capture.get("elapsed_s"),
+            "captured": capture.get("captured"),
+            "converted": capture.get("converted"),
+            "skipped": capture.get("skipped"),
+            "enqueued": capture.get("enqueued"),
         }
+        recent_packets = [
+            {
+                "timestamp": packet["timestamp"],
+                "src_ip": packet["src_ip"],
+                "dst_ip": packet["dst_ip"],
+                "src_port": packet.get("src_port"),
+                "dst_port": packet.get("dst_port"),
+                "protocol": packet["protocol"],
+                "length": packet["length"],
+            }
+            for packet in packets[-20:][::-1]
+        ]
         with self._state_lock:
             self._snapshot.update({
                 "updated_at": time.time(),
@@ -191,6 +213,7 @@ class LiveState:
                 "alerts": alerts[:LIVE_MAX_ALERTS],
                 "trend": trend,
                 "queue": queue,
+                "recent_packets": recent_packets,
             })
 
     def _probe(self) -> None:
