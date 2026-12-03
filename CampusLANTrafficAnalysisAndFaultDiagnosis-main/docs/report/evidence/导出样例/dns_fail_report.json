@@ -1,0 +1,63 @@
+{
+  "source": "samples/dns_fail.pcap",
+  "stats": {
+    "total": 18,
+    "parsed": 18,
+    "partial": 0,
+    "skipped": 0,
+    "coverage_pct": 100.0,
+    "total_bytes": 1433,
+    "elapsed_ms": 6.4,
+    "packets_per_second": 2792.1,
+    "protocol_counts": {
+      "UDP": 18
+    },
+    "skip_reasons": {}
+  },
+  "summary": {
+    "total_packets": 18,
+    "total_bytes": 1433,
+    "protocol_counts": {
+      "UDP": 18
+    },
+    "device_ranking": [
+      {
+        "ip": "114.114.114.114",
+        "sent_bytes": 732,
+        "received_bytes": 701,
+        "total_bytes": 1433
+      },
+      {
+        "ip": "192.168.1.35",
+        "sent_bytes": 626,
+        "received_bytes": 626,
+        "total_bytes": 1252
+      },
+      {
+        "ip": "192.168.1.20",
+        "sent_bytes": 75,
+        "received_bytes": 106,
+        "total_bytes": 181
+      }
+    ]
+  },
+  "trend": [
+    {
+      "start_time": 1795511820,
+      "packet_count": 18,
+      "bytes": 1433
+    }
+  ],
+  "alerts": [
+    {
+      "type": "DNS 失败",
+      "device_ip": "192.168.1.35",
+      "start_time": 1795511857.806942,
+      "end_time": 1795511857.814666,
+      "failure_count": 8,
+      "window_seconds": 60,
+      "threshold": 5,
+      "reason": "60 秒内收到 8 次 DNS 失败响应，阈值为 5 次"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+﻿type,device_ip,start_time,end_time,reason
+DNS 失败,192.168.1.35,1795511857.806942,1795511857.814666,60 秒内收到 8 次 DNS 失败响应，阈值为 5 次

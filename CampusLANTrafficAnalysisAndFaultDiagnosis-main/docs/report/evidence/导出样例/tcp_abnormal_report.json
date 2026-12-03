@@ -1,0 +1,72 @@
+{
+  "source": "samples/tcp_abnormal.pcap",
+  "stats": {
+    "total": 14,
+    "parsed": 14,
+    "partial": 0,
+    "skipped": 0,
+    "coverage_pct": 100.0,
+    "total_bytes": 766,
+    "elapsed_ms": 3.8,
+    "packets_per_second": 3724.3,
+    "protocol_counts": {
+      "TCP": 14
+    },
+    "skip_reasons": {}
+  },
+  "summary": {
+    "total_packets": 14,
+    "total_bytes": 766,
+    "protocol_counts": {
+      "TCP": 14
+    },
+    "device_ranking": [
+      {
+        "ip": "192.168.1.35",
+        "sent_bytes": 270,
+        "received_bytes": 216,
+        "total_bytes": 486
+      },
+      {
+        "ip": "203.0.113.9",
+        "sent_bytes": 216,
+        "received_bytes": 270,
+        "total_bytes": 486
+      },
+      {
+        "ip": "192.168.1.20",
+        "sent_bytes": 226,
+        "received_bytes": 54,
+        "total_bytes": 280
+      },
+      {
+        "ip": "93.184.216.34",
+        "sent_bytes": 54,
+        "received_bytes": 226,
+        "total_bytes": 280
+      }
+    ]
+  },
+  "trend": [
+    {
+      "start_time": 1795511820,
+      "packet_count": 14,
+      "bytes": 766
+    }
+  ],
+  "alerts": [
+    {
+      "type": "TCP 重置率异常",
+      "device_ip": "203.0.113.9",
+      "start_time": 1795511857.831573,
+      "end_time": 1795511857.832114,
+      "window_seconds": 60,
+      "reset_count": 4,
+      "tcp_count": 4,
+      "reset_rate": 1.0,
+      "threshold": 0.5,
+      "min_packets": 4,
+      "reason": "60 秒内发出的 4 个 TCP 包中 4 个带 RST 标志，重置率 100.0%，阈值 50.0%，最少 4 个 TCP 包"
+    }
+  ]
+}

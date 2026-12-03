@@ -1,0 +1,75 @@
+{
+  "source": "samples/normal.pcapng",
+  "stats": {
+    "total": 12,
+    "parsed": 11,
+    "partial": 0,
+    "skipped": 1,
+    "coverage_pct": 91.67,
+    "total_bytes": 936,
+    "elapsed_ms": 4.5,
+    "packets_per_second": 2689.3,
+    "protocol_counts": {
+      "TCP": 7,
+      "UDP": 4,
+      "OTHER": 1
+    },
+    "skip_reasons": {
+      "ARP 等非 IP 数据包": 1
+    }
+  },
+  "summary": {
+    "total_packets": 11,
+    "total_bytes": 894,
+    "protocol_counts": {
+      "TCP": 7,
+      "UDP": 4
+    },
+    "device_ranking": [
+      {
+        "ip": "192.168.1.20",
+        "sent_bytes": 400,
+        "received_bytes": 428,
+        "total_bytes": 828
+      },
+      {
+        "ip": "93.184.216.34",
+        "sent_bytes": 322,
+        "received_bytes": 263,
+        "total_bytes": 585
+      },
+      {
+        "ip": "114.114.114.114",
+        "sent_bytes": 106,
+        "received_bytes": 75,
+        "total_bytes": 181
+      },
+      {
+        "ip": "fe80::1",
+        "sent_bytes": 66,
+        "received_bytes": 0,
+        "total_bytes": 66
+      },
+      {
+        "ip": "fe80::2",
+        "sent_bytes": 0,
+        "received_bytes": 66,
+        "total_bytes": 66
+      },
+      {
+        "ip": "192.168.1.2",
+        "sent_bytes": 0,
+        "received_bytes": 62,
+        "total_bytes": 62
+      }
+    ]
+  },
+  "trend": [
+    {
+      "start_time": 1795511820,
+      "packet_count": 11,
+      "bytes": 894
+    }
+  ],
+  "alerts": []
+}

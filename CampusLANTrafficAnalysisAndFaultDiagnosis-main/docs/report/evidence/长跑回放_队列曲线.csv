@@ -1,0 +1,5 @@
+﻿elapsed_s,captured,enqueued,consumed,queue_len,dropped,convert_failed,rate_pps
+5.0,785,720,720,0,0,0,157.0
+10.0,1555,1426,1426,0,0,0,155.5
+15.0,2331,2137,2137,0,0,0,155.4
+20.0,3125,2865,2865,0,0,0,156.2

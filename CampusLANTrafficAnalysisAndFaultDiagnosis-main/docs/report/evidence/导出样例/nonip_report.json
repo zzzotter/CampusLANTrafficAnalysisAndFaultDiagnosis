@@ -1,0 +1,28 @@
+{
+  "source": "samples/nonip.pcap",
+  "stats": {
+    "total": 4,
+    "parsed": 0,
+    "partial": 0,
+    "skipped": 4,
+    "coverage_pct": 0.0,
+    "total_bytes": 160,
+    "elapsed_ms": 1.1,
+    "packets_per_second": 3535.8,
+    "protocol_counts": {
+      "OTHER": 4
+    },
+    "skip_reasons": {
+      "ARP 等非 IP 数据包": 3,
+      "非 IP 数据包": 1
+    }
+  },
+  "summary": {
+    "total_packets": 0,
+    "total_bytes": 0,
+    "protocol_counts": {},
+    "device_ranking": []
+  },
+  "trend": [],
+  "alerts": []
+}

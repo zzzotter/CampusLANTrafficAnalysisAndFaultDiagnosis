@@ -1,0 +1,46 @@
+{
+  "source": "samples/dns_malformed.pcap",
+  "stats": {
+    "total": 3,
+    "parsed": 2,
+    "partial": 1,
+    "skipped": 0,
+    "coverage_pct": 100.0,
+    "total_bytes": 238,
+    "elapsed_ms": 3.5,
+    "packets_per_second": 851.2,
+    "protocol_counts": {
+      "UDP": 3
+    },
+    "skip_reasons": {}
+  },
+  "summary": {
+    "total_packets": 3,
+    "total_bytes": 238,
+    "protocol_counts": {
+      "UDP": 3
+    },
+    "device_ranking": [
+      {
+        "ip": "114.114.114.114",
+        "sent_bytes": 106,
+        "received_bytes": 132,
+        "total_bytes": 238
+      },
+      {
+        "ip": "192.168.1.40",
+        "sent_bytes": 132,
+        "received_bytes": 106,
+        "total_bytes": 238
+      }
+    ]
+  },
+  "trend": [
+    {
+      "start_time": 1795603980,
+      "packet_count": 3,
+      "bytes": 238
+    }
+  ],
+  "alerts": []
+}
